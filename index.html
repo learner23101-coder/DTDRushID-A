@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Photo to PDF (Portrait Half Page, Tight Layout)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body style="font-family:sans-serif; text-align:center; padding:20px;">
+  <h3>Photo to PDF Generator (Portrait Half Page - 0.5in Top Margin)</h3>
+  <input type="file" id="photoInput" accept="image/*"><br><br>
+  <canvas id="previewCanvas" width="595" height="842" style="border:1px solid #aaa;"></canvas><br><br>
+  <button id="downloadBtn">Download PDF</button>
+
+  <script>
+    const { jsPDF } = window.jspdf;
+    const input = document.getElementById('photoInput');
+    const canvas = document.getElementById('previewCanvas');
+    const ctx = canvas.getContext('2d');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    const A4_WIDTH = 595;   // 8.27 in × 72 dpi
+    const A4_HEIGHT = 842;  // 11.69 in × 72 dpi
+    const DPI = 72;
+
+    const inchToPx = (inch) => inch * DPI;
+
+    input.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => drawLayout(img);
+      img.src = URL.createObjectURL(file);
+    });
+
+    function drawLayout(img) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Size settings
+      const photo2Size = inchToPx(2);
+      const photo1Size = inchToPx(1);
+      const topMargin = inchToPx(0.5); // start 0.5 inch from top
+
+      // ----- 2x2 row -----
+      const total2Width = 4 * photo2Size;
+      const startX2 = (A4_WIDTH - total2Width) / 2;
+      const y2 = topMargin;
+
+      for (let i = 0; i < 4; i++) {
+        let x = startX2 + i * photo2Size;
+        ctx.drawImage(img, x, y2, photo2Size, photo2Size);
+        ctx.strokeStyle = 'gray';
+        ctx.lineWidth = 0.25;
+        ctx.strokeRect(x, y2, photo2Size, photo2Size);
+      }
+
+      // ----- 1x1 row (immediately below 2x2 row, no gap) -----
+      const total1Width = 8 * photo1Size;
+      const startX1 = (A4_WIDTH - total1Width) / 2;
+      const y1 = y2 + photo2Size; // directly under the 2x2 row
+
+      for (let i = 0; i < 8; i++) {
+        let x = startX1 + i * photo1Size;
+        ctx.drawImage(img, x, y1, photo1Size, photo1Size);
+        ctx.strokeStyle = 'gray';
+        ctx.lineWidth = 0.25;
+        ctx.strokeRect(x, y1, photo1Size, photo1Size);
+      }
+    }
+
+    downloadBtn.addEventListener('click', () => {
+      const pdf = new jsPDF({ orientation: "portrait", unit: "in", format: "a4" });
+      const imgData = canvas.toDataURL("image/jpeg", 1.0);
+      pdf.addImage(imgData, "JPEG", 0, 0, 8.27, 11.69);
+      pdf.save("photos.pdf");
+    });
+  </script>
+</body>
+</html>
